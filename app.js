@@ -1,5 +1,6 @@
-import {joinRoom,selfId} from 'https://esm.run/trystero';
-import * as webllm from 'https://esm.run/@mlc-ai/web-llm';
+window.__lai=1;
+// Heavy CDN libraries are loaded lazily so a blocked or changed CDN can never stop the login screen working.
+let joinRoom,selfId='me-'+Math.random().toString(36).slice(2,8),webllm=null,list=[];
 import {toolPrompt,runAgent,readAttachment,buildZip,loadFiles} from './tools.js';
 
 const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,10),sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -14,9 +15,9 @@ const UA=navigator.userAgent;
 const type=(/iPhone|iPad|Android/.test(UA)||(/Mac/.test(UA)&&navigator.maxTouchPoints>1))?'phone':/Mac/.test(UA)?'mac':'pc';
 const ICON={phone:'📱',mac:'💻',pc:'🖥️'};
 const CUR=['Qwen3-0.6B','Qwen3-1.7B','Qwen3-4B','Qwen3-8B','Llama-3.2-3B-Instruct','Llama-3.1-8B-Instruct','Phi-3.5-mini-instruct','gemma-2-2b-it'].map(n=>n+'-q4f16_1-MLC');
-const list=webllm.prebuiltAppConfig.model_list,have=id=>list.find(m=>m.model_id===id),models=CUR.filter(have);
+const have=id=>list.find(m=>m.model_id===id),models=CUR;
 const DEF={phone:'Qwen3-1.7B',mac:'Qwen3-8B',pc:'Qwen3-4B'}[type]+'-q4f16_1-MLC';
-$('#model').innerHTML=models.map(id=>`<option value="${id}">${id.replace('-q4f16_1-MLC','')} · ${(have(id).vram_required_MB/1000).toFixed(1)} GB</option>`).join('');
+$('#model').innerHTML=models.map(id=>`<option value="${id}">${id.replace('-q4f16_1-MLC','')}</option>`).join('');
 $('#model').value=models.includes(DEF)?DEF:models[1]||models[0];
 const me={id:selfId,name:'',type,model:'',status:'off',tps:0,tokens:0,queue:0,since:0,cores:navigator.hardwareConcurrency||'?',mem:navigator.deviceMemory?'≥'+navigator.deviceMemory+' GB':''};
 if(!navigator.gpu){$('#join').disabled=true;$('#join').textContent='No WebGPU: chat-only device'}
@@ -30,21 +31,29 @@ const newProj=(name,id=uid())=>{const p={id,name,ts:Date.now(),msgs:[]};P.push(p
 const pool=()=>[me,...peers.values()].filter(p=>p.status==='ready'||p.status==='busy');
 const best=()=>[...pool()].sort((a,b)=>b.tps/(1+b.queue)-a.tps/(1+a.queue))[0];
 
+['state','proj','chat','hist','task','gen','seed','blob','big'].forEach(n=>{A[n]=()=>{};A['g'+n]=()=>{}});
 // ---------- gate ----------
 const lg=store.get('lai:login',{});$('#g').value=lg.g||'';$('#pw').value=lg.pw||'';$('#dn').value=lg.n||{phone:'iPhone',mac:'Mac',pc:'PC'}[type]+'-'+Math.floor(Math.random()*90+10);$('#rem').checked=!!lg.pw;
 $('#gf').onsubmit=async e=>{
-  e.preventDefault();const g=$('#g').value.trim(),pw=$('#pw').value;me.name=$('#dn').value.trim()||'Device';
-  store.set('lai:login',{g,n:me.name,...($('#rem').checked?{pw}:{})});
-  tok=await sha(g.toLowerCase()+'|'+pw);rid='g'+tok.slice(0,24);
-  P=store.get('lai:'+rid,[]);if(!P.length)newProj('General');cur=P[0].id;
+  e.preventDefault();const g=$('#g').value.trim(),pw=$('#pw').value,btn=$('#gf button'),err=$('#gerr');err.textContent='';
+  btn.disabled=true;btn.textContent='Joining…';me.name=$('#dn').value.trim()||'Device';
+  try{
+    if(!crypto?.subtle)throw Error('this page is not running over https. Open the https:// GitHub Pages address');
+    store.set('lai:login',{g,n:me.name,...($('#rem').checked?{pw}:{})});
+    tok=await sha(g.toLowerCase()+'|'+pw);rid='g'+tok.slice(0,24);
+    P=store.get('lai:'+rid,[]);if(!P.length)newProj('General');cur=P[0].id;
+  }catch(x){err.textContent='Could not start the group: '+(x.message||x);btn.disabled=false;btn.textContent='Join group';return}
   $('#gate').hidden=true;$('#app').hidden=false;$('#grp').textContent='Group: '+g;
   navigator.gpu?.requestAdapter().then(a=>{me.gpu=a?.info?.description||'WebGPU'}).catch(()=>{});
-  connect(pw);renderAll();renderBig();
+  renderAll();renderBig();
+  $('#netTxt').textContent='Connecting…';
+  try{await connect(pw)}catch(x){$('#netTxt').textContent='⚠ Not connected: '+(x.message||x)+' (chat works on this device only)'}
 };
 
 // ---------- networking ----------
 const pub=()=>({...me}),push=()=>{A.state?.(pub());renderPool()};
-function connect(pw){
+async function connect(pw){
+  const T=await import('https://esm.run/trystero');joinRoom=T.joinRoom;if(T.selfId)selfId=T.selfId;me.id=selfId;
   room=joinRoom({appId:'localareaai-v2',password:pw},rid);
   ['state','proj','chat','hist','task','gen','seed','blob','big'].forEach(n=>{const[s,g]=room.makeAction(n);A[n]=s;A['g'+n]=g});
   room.onPeerJoin(id=>{A.state(pub(),id);if(big)A.big(enc(big),id);A.hist(P.map(p=>({...p,msgs:p.msgs.slice(-30)})),id);renderPool()});
@@ -60,7 +69,7 @@ function connect(pw){
     else if(d.t==='get'){const r=await(await caches.open(d.n)).match(d.url);if(r)A.blob(await r.arrayBuffer(),id,{url:d.url,n:d.n})}
   });
   A.gblob((buf,id,meta)=>seedWait.blobs[meta.url]?.(buf));
-  setInterval(push,3000);
+  setInterval(push,3000);push();
 }
 
 // ---------- LAN model-cache sharing: copy weights from a peer instead of re-downloading ----------
@@ -88,6 +97,8 @@ $('#join').onclick=async()=>{
   if(me.status!=='off')return location.reload();
   me.model=$('#model').value;me.status='loading';$('#join').disabled=true;$('#join').textContent='Loading…';push();
   try{
+    webllm=await import('https://esm.run/@mlc-ai/web-llm');list=webllm.prebuiltAppConfig.model_list;
+    if(!have(me.model)){const alt=list.find(m=>/Qwen3-(1\.7|4)B.*q4f16_1/.test(m.model_id))||list.find(m=>/q4f16_1/.test(m.model_id));me.model=alt.model_id}
     await seed(me.model).catch(()=>{});
     const src="import {WebWorkerMLCEngineHandler} from 'https://esm.run/@mlc-ai/web-llm';const h=new WebWorkerMLCEngineHandler();self.onmessage=m=>h.onmessage(m);";
     const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})),{type:'module'});

@@ -18,3 +18,7 @@ Upload everything (keep `.nojekyll`), then Settings → Pages → `main` / root.
 Everything is in this repo, including the Pooled engine in `pooled/` (no calls to pooled.run). Pooled's room ids use the prefix `lai-room-`, so your rooms can never clash with rooms on pooled.run. Not code but services/libraries I could not copy in (no network where this was built):
 - **Libraries from CDNs:** PeerJS 1.5.4 (jsDelivr; drop `peerjs.min.js` into `pooled/vendor/` and it is used instead), WebLLM / Trystero / JSZip (esm.run), Pyodide (jsDelivr), Google Fonts for the chat UI.
 - **Services:** PeerJS public broker (0.peerjs.com) and public STUN servers for connecting devices; Nostr relays for the small-model group; Hugging Face for model weights. A fully independent setup would need your own signalling server, which GitHub Pages cannot host.
+
+## Troubleshooting
+- **Join group does nothing / page reloads:** open the site from its `https://<user>.github.io/<repo>/` address, not by double-clicking `index.html` (file:// cannot load the scripts). The login screen now shows a message if this is the problem.
+- **"Not connected" banner:** the networking library (esm.run) is blocked or offline. You can still use the app on this device; reload once the network or ad-blocker is sorted.

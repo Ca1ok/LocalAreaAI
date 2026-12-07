@@ -13,6 +13,7 @@
   <label>This device’s name<input id="dn" maxlength="20"></label>
   <label class="chk"><input id="rem" type="checkbox"> Remember on this device</label>
   <button>Join group</button>
+  <p id="gerr" role="alert"></p>
   <small>New group? Just pick a name and password. Anyone who enters the same pair joins the same group.</small>
 </form></div>
 <div id="app" hidden>
@@ -50,5 +51,10 @@
     <div class="sec">Leaderboard</div><div id="rank"></div>
   </aside>
 </div>
+<script>
+(function(){var e=document.getElementById('gerr');
+if(location.protocol==='file:'||!window.isSecureContext)e.textContent='Open this site from its https:// GitHub Pages address. Opening index.html from your computer (file://) or over plain http cannot run it.';
+setTimeout(function(){if(!window.__lai)e.textContent='The app script did not load. If you opened the file from your computer, use the https:// GitHub Pages link instead; otherwise check your connection or an ad-blocker.'},4000)})();
+</script>
 <script type="module" src="app.js"></script>
 </body></html>

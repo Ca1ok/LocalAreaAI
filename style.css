@@ -47,3 +47,4 @@ header h2{margin:0;font-size:15px;font-weight:600}#netTxt{margin-left:auto;color
 
 .chk{display:flex;gap:8px;align-items:center}.chk input{width:auto;margin:0}.dl{margin:6px 0;background:var(--hi);color:var(--ink);font-family:Inter,sans-serif}#chip{color:var(--acc);cursor:pointer;font-size:12px;align-self:center;margin-right:auto}
 #bigf{flex:1;border:0;width:100%;background:#0b0c0d;min-height:0}.bb{background:var(--hi);color:var(--ink);padding:5px 10px;font-size:12px;margin-left:auto}.bb+#netTxt{margin-left:0}
+#gerr{color:var(--warn);font-size:12.5px;margin:0}#gerr:empty{display:none}
