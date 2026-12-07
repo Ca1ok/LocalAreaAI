@@ -36,7 +36,7 @@ export function parseCall(t){
   if(!m)return null;try{const c=JSON.parse(m[1]);return c&&c.name?{name:c.name,args:c.arguments||c.args||{}}:null}catch{return null}
 }
 const strip=t=>t.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').replace(/```tool[\s\S]*?(```|$)/g,'').replace(/<tool_call>[\s\S]*?(<\/tool_call>|$)/g,'').trim();
-export async function runAgent({messages,gen,max,onText,env,steps=5}){
+export async function runAgent({messages,gen,max,onText,env,steps=5,suffix=' /no_think'}){
   let log='',n=0,tps=0;const ms=[...messages];dirty.clear();
   for(let s=0;s<steps;s++){
     const r=await gen(ms,max,x=>onText(log+strip(x)));n+=r.n;tps=r.tps;
@@ -45,7 +45,7 @@ export async function runAgent({messages,gen,max,onText,env,steps=5}){
     log+=`**🔧 ${c.name}**\n\n`;onText(log);let out;
     try{out=await tool.run(c.args,env)}catch(e){out='Error: '+e.message}
     log+='```\n'+String(out).slice(0,700)+'\n```\n\n';onText(log);
-    ms.push({role:'assistant',content:r.txt},{role:'user',content:'Tool result:\n'+String(out).slice(0,3500)+'\n\nContinue. /no_think'});
+    ms.push({role:'assistant',content:r.txt},{role:'user',content:'Tool result:\n'+String(out).slice(0,3500)+'\n\nContinue.'+suffix});
   }
 }
 const TXT=/\.(txt|md|csv|tsv|json|jsonl|py|js|ts|jsx|tsx|html|css|xml|yml|yaml|toml|ini|sh|c|h|cpp|java|go|rs|sql|log|rb|php|swift|kt)$/i;

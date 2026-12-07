@@ -2,55 +2,80 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>LocalAreaAI</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📡</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('lai:theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="icon" href="pooled/favicon.svg">
+<link rel="stylesheet" href="pooled/site/css/fonts.css"><link rel="stylesheet" href="pooled/site/css/tokens.css"><link rel="stylesheet" href="style.css">
 </head><body>
 <div id="gate"><form id="gf" class="gatebox">
-  <h1>LocalAreaAI</h1><p>Pool the hardware of your devices into one private AI. Enter your group to join.</p>
-  <label>Group name<input id="g" required autocomplete="off"></label>
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="8" r="4" fill="var(--d0)"/><circle cx="24" cy="8" r="4" fill="var(--d2)"/><circle cx="8" cy="24" r="4" fill="var(--d3)"/><circle cx="24" cy="24" r="4" fill="var(--d1)"/></svg>
+  <h1>LocalAreaAI</h1><p class="lead">Pool the phones, laptops and PCs you already own into one private AI.</p>
+  <label>Group name<input id="g" required autocomplete="off" autocapitalize="off"></label>
   <label>Password<input id="pw" type="password" required autocomplete="current-password"></label>
   <label>This device’s name<input id="dn" maxlength="20"></label>
   <label class="chk"><input id="rem" type="checkbox"> Remember on this device</label>
-  <button>Join group</button>
-  <p id="gerr" role="alert"></p>
-  <small>New group? Just pick a name and password. Anyone who enters the same pair joins the same group.</small>
+  <button class="primary">Join group</button><p id="gerr" role="alert"></p>
+  <small>New group? Pick any name and password. Anyone with the same pair joins the same group. Devices can join and leave at any time.</small>
 </form></div>
 <div id="app" hidden>
   <nav id="side">
-    <div class="brand">LocalAreaAI</div><div class="grp" id="grp"></div>
+    <div class="brand"><svg class="logo sm" viewBox="0 0 32 32" aria-hidden="true"><circle cx="8" cy="8" r="4" fill="var(--d0)"/><circle cx="24" cy="8" r="4" fill="var(--d2)"/><circle cx="8" cy="24" r="4" fill="var(--d3)"/><circle cx="24" cy="24" r="4" fill="var(--d1)"/></svg>LocalAreaAI</div>
+    <div class="grp" id="grp"></div>
+    <button class="secondary" id="inv">Invite a device</button>
     <div class="sec">Projects</div><div id="projs"></div>
     <button class="ghost" id="np">+ New project</button>
     <div class="spacer"></div>
     <button class="ghost" id="exp">Export project (.md)</button>
+    <button class="ghost" id="theme">Light / dark</button>
     <button class="ghost" id="leave">Leave group</button>
   </nav>
   <main>
-    <header><button class="ic" id="tS">☰</button><h2 id="ptitle"></h2><button class="bb" id="tBig">🧩 Big model</button><span id="netTxt"></span><button class="ic" id="tP">⚡</button></header>
+    <header><button class="ic" id="tS" aria-label="Projects">☰</button><h2 id="ptitle"></h2>
+      <button class="pill" id="tBig">🧩 Big model</button><span id="netTxt" class="status"></span>
+      <button class="ic" id="tP" aria-label="Devices">⚡</button></header>
     <iframe id="bigf" title="Big model room" hidden allow="webgpu; clipboard-write; fullscreen"></iframe>
     <div id="log"></div>
     <form id="f"><div class="comp">
-      <textarea id="q" rows="1" placeholder="Message the pool…"></textarea>
-      <div class="row"><button type="button" class="ghost" id="att" title="Attach a file or .zip">📎</button><span id="chip" title="Remove"></span><input type="file" id="fi" hidden accept=".zip,.txt,.md,.csv,.json,.py,.js,.ts,.html,.css,.xml,.yml,.yaml,.log"><select id="mode" title="How the pool works on this message">
-        <option value="auto">Auto</option><option value="fast">Fastest device</option>
-        <option value="swarm">Swarm + merge</option><option value="orch">Orchestrate (plan → parallel → merge)</option></select>
-        <button>Send</button></div></div></form>
+      <textarea id="q" rows="1" placeholder="Message the pool…" aria-label="Message"></textarea>
+      <div class="row"><button type="button" class="ghost" id="att" title="Attach a file or .zip">📎</button><span id="chip" title="Remove"></span>
+        <input type="file" id="fi" hidden accept=".zip,.txt,.md,.csv,.json,.py,.js,.ts,.html,.css,.xml,.yml,.yaml,.log">
+        <select id="mode" aria-label="Mode" title="How the pool works on this message">
+          <option value="auto">Auto</option><option value="fast">Fastest device</option><option value="swarm">Swarm + merge</option><option value="orch">Orchestrate</option></select>
+        <button class="primary send">Send</button></div></div></form>
   </main>
   <aside id="pool">
-    <div class="sec">This device</div>
-    <label>Model<select id="model"></select></label>
-    <button class="go" id="join">Contribute this device</button>
-    <div class="bar"><i id="prog"></i></div><small id="progTxt"></small>
-    <div class="sec">Big model room</div>
-    <small>Splits one large model by layers across your devices (Pooled, bundled). <span id="bigTxt"></span></small>
-    <button class="go" id="bigNew">Host a big-model room</button>
-    <button class="go" id="bigJoin" hidden>Join the group's big-model room</button>
-    <input id="bigIn" placeholder="…or paste an invite link"><button class="go" id="bigShare">Share link with group</button>
-    <label class="chk"><input id="tl" type="checkbox" checked> Allow tools (code, files, zip, Wikipedia)</label>
-    <div class="sec">Pool <span id="poolSum"></span></div><div id="devs"></div>
-    <div class="sec">Leaderboard</div><div id="rank"></div>
+    <section class="card"><h3>This device</h3>
+      <small id="capTxt"></small>
+      <label>Model<select id="model"></select></label>
+      <button class="primary wide" id="join">Contribute this device</button>
+      <div class="bar"><i id="prog"></i></div><small id="progTxt"></small>
+      <label class="chk"><input id="tl" type="checkbox" checked> Allow tools (code, files, zip, Wikipedia)</label>
+    </section>
+    <section class="card"><h3>Cloud API</h3>
+      <small id="cloudTxt">Add an Anthropic or OpenAI-compatible key. This device then answers with that model and can share it with the group.</small>
+      <button class="secondary wide" id="cloudBtn">Connect cloud API</button></section>
+    <section class="card"><h3>Big model</h3>
+      <small>Splits one large model across devices (Pooled, bundled). 27B ≈ 17 GB, 35B MoE ≈ 22.5 GB of GPU memory across the room. Computers that allow disk use can also run the 125B Flash model. <span id="bigTxt"></span></small>
+      <button class="secondary wide" id="bigNew">Host a big-model room</button>
+      <button class="secondary wide" id="bigJoin" hidden>Join the group’s big-model room</button>
+      <input id="bigIn" placeholder="…or paste an invite link"><button class="ghost wide" id="bigShare">Share link with group</button></section>
+    <section class="card"><h3>Devices <span id="poolSum"></span></h3><div id="devs"></div></section>
+    <section class="card"><h3>Leaderboard</h3><div id="rank"></div></section>
   </aside>
+  <div id="scrim"></div>
 </div>
+<dialog id="invD"><h3>Invite a device</h3><div id="qr"></div><p class="mute">Scan or open the link, then enter the group password. Share the password separately.</p>
+  <input id="invLink" readonly><div class="row"><button class="ghost" onclick="this.closest('dialog').close()">Close</button><button class="primary" id="invCopy">Copy link</button></div></dialog>
+<dialog id="cloudD"><form id="cf"><h3>Connect a cloud API</h3>
+  <label>Provider<select id="cprov"><option value="anthropic">Anthropic (Claude)</option><option value="openai">OpenAI</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option><option value="custom">Custom OpenAI-compatible</option></select></label>
+  <label id="cbw" hidden>Base URL<input id="cbase" placeholder="https://…/v1"></label>
+  <label>Model<input id="cmodel" placeholder="claude-sonnet-5-5" autocomplete="off" autocapitalize="off" required></label>
+  <label>API key<input id="ckey" type="password" autocomplete="off"></label>
+  <label class="chk"><input id="crem" type="checkbox"> Remember key on this device</label>
+  <label class="chk"><input id="cshare" type="checkbox"> Let the group use it (billed to your key)</label>
+  <p id="cerr" role="alert"></p>
+  <small>The key stays in this browser and goes only to the provider. Prompts sent to a cloud model leave your network.</small>
+  <div class="row"><button type="button" class="ghost" id="cclose">Cancel</button><button class="primary">Connect</button></div></form></dialog>
+<div id="toast" role="status"></div>
 <script>
 (function(){var e=document.getElementById('gerr');
 if(location.protocol==='file:'||!window.isSecureContext)e.textContent='Open this site from its https:// GitHub Pages address. Opening index.html from your computer (file://) or over plain http cannot run it.';
